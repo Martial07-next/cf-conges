@@ -9,7 +9,7 @@ export default function MarquerLivreButton({ annee, mois }) {
   const [loading, setLoading] = useState(false);
 
   async function marquerLivre() {
-    if (!confirm("Marquer les tickets restaurant de ce mois comme livrés ? Chaque collaborateur en sera informé.")) return;
+    if (!confirm("Marquer les tickets restaurant de ce mois comme commandés ? Chaque collaborateur en sera informé, et toute régularisation saisie ensuite sur ce mois basculera sur le mois suivant.")) return;
     setLoading(true);
     const res = await fetch("/api/tr-livraison", {
       method: "POST",
@@ -27,7 +27,7 @@ export default function MarquerLivreButton({ annee, mois }) {
 
   return (
     <Button variant="primary" disabled={loading} onClick={marquerLivre}>
-      {loading ? "…" : "Marquer comme livré"}
+      {loading ? "…" : "Marquer comme commandé"}
     </Button>
   );
 }

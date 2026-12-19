@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { PageHeader, Card } from "@/components/ui";
-import { calculerDetailTicketsRestauMois } from "@/lib/ticketsRestau";
+import { calculerDetailTicketsRestauMois, peutRegulariserRepasOubli, bornesRegularisationOubli } from "@/lib/ticketsRestau";
+import RegularisationOubliTR from "@/components/RegularisationOubliTR";
 import RegularisationBadge from "@/components/RegularisationBadge";
 
 export const dynamic = "force-dynamic";
@@ -33,11 +34,15 @@ export default async function MesTicketsRestauPage({ searchParams }) {
     mois = m - 1;
   }
 
-  const [{ jours, details }, livraison] = await Promise.all([
+  const [{ jours, details, reportes, totaux }, livraison] = await Promise.all([
     calculerDetailTicketsRestauMois([user], annee, mois),
     prisma.ticketRestauLivraison.findUnique({ where: { annee_mois: { annee, mois } } }),
   ]);
-  const total = jours.filter((j) => details[user.id][j.toDateString()]?.etat === "ticket").length;
+  // Total du mois : jours avec ticket, moins les régularisations reportées ici.
+  const total = totaux[user.id];
+  const mesReportes = reportes[user.id] || [];
+  const isoJour = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const bornes = bornesRegularisationOubli();
 
   const prevMois = mois === 0 ? 11 : mois - 1;
   const prevAnnee = mois === 0 ? annee - 1 : annee;
@@ -68,10 +73,17 @@ export default async function MesTicketsRestauPage({ searchParams }) {
         <p className="text-xs text-brand-dark/50 mt-1">soit {(total * 10).toFixed(2)} €</p>
         {livraison && (
           <p className="text-[11px] font-semibold text-brand-greendark bg-brand-greendark/10 inline-block px-2 py-1 rounded-full mt-2">
-            ✓ Livré depuis le {new Date(livraison.livreLe).toLocaleDateString("fr-FR")}
+            ✓ Commandé le {new Date(livraison.livreLe).toLocaleDateString("fr-FR")}
+          </p>
+        )}
+        {mesReportes.length > 0 && (
+          <p className="mt-2 text-xs text-brand-dark/60">
+            Dont {mesReportes.length} ticket{mesReportes.length > 1 ? "s" : ""} retiré{mesReportes.length > 1 ? "s" : ""} pour {mesReportes.length > 1 ? "des repas" : "un repas"} régularisé{mesReportes.length > 1 ? "s" : ""} après la commande du mois précédent ({mesReportes.map((r) => r.dateLabel).join(", ")}).
           </p>
         )}
       </Card>
+
+      {peutRegulariserRepasOubli(user) && <RegularisationOubliTR min={isoJour(bornes.min)} max={isoJour(bornes.max)} />}
 
       <Card className="overflow-x-auto">
         <table className="min-w-full border-collapse text-xs">
@@ -129,6 +141,13 @@ export default async function MesTicketsRestauPage({ searchParams }) {
                         style={{ backgroundColor: info.leaveType.couleur }}
                       >
                         {info.leaveType.code}
+                      </span>
+                    ) : info?.reporteVers ? (
+                      <span
+                        title={`Régularisé après la commande : ticket retiré en ${info.reporteVers}`}
+                        className="relative inline-flex w-full h-5 rounded items-center justify-center text-[9px] font-black text-[#16231a] bg-brand-green border border-[#16231a]/15"
+                      >
+                        ✓<span aria-hidden className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-alert-soft" />
                       </span>
                     ) : (
                       <span

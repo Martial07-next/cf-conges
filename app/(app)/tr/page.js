@@ -116,7 +116,7 @@ export default async function TicketsRestauPage({ searchParams }) {
   const session = await getServerSession(authOptions);
   if (!canAccess(session.user, "tr")) redirect("/dashboard");
 
-  // Export du mois livre : gestionnaire TR, employeur et administrateur.
+  // Export du mois commandé : gestionnaire TR, employeur et administrateur.
   const peutExporter =
     ["EMPLOYEUR", "ADMIN"].includes(session.user.role) || canAccessAny(session.user, ["tr", "employeur", "admin"]);
 
@@ -232,6 +232,16 @@ function CaseTicket({ u, info }) {
       </span>
     );
   }
+  if (info?.reporteVers) {
+    return (
+      <span
+        title={`Régularisation saisie après la commande : ticket compté ce mois-ci, retiré en ${info.reporteVers}`}
+        className={`${base} relative bg-brand-green/20 text-[12px] font-black text-[#15803D] dark:text-brand-green`}
+      >
+        ✓<span aria-hidden className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-alert-soft ring-2 ring-white dark:ring-brand-night" />
+      </span>
+    );
+  }
   return (
     <span title="Ticket restaurant gagné" className={`${base} bg-brand-green/20 text-[12px] font-black text-[#15803D] dark:text-brand-green`}>
       ✓
@@ -240,7 +250,7 @@ function CaseTicket({ u, info }) {
 }
 
 async function VueSemaines({ users, annee, mois, anneeAnnuelle, peutExporter, filtrePole, pole }) {
-  const [{ jours, semainesLabels, details }, livraison] = await Promise.all([
+  const [{ jours, semainesLabels, details, reportes, totaux }, livraison] = await Promise.all([
     calculerDetailTicketsRestauMois(users, annee, mois),
     prisma.ticketRestauLivraison.findUnique({ where: { annee_mois: { annee, mois } } }),
   ]);
@@ -253,7 +263,7 @@ async function VueSemaines({ users, annee, mois, anneeAnnuelle, peutExporter, fi
   const moisCourant = toMoisParam(now.getFullYear(), now.getMonth());
   const aujourdhui = now.toDateString();
 
-  const totaux = Object.fromEntries(users.map((u) => [u.id, jours.filter((j) => details[u.id][j.toDateString()]?.etat === "ticket").length]));
+  const reportesListe = users.flatMap((u) => (reportes[u.id] || []).map((r) => ({ ...r, u })));
   const totalMois = Object.values(totaux).reduce((a, b) => a + b, 0);
   const parJour = jours.map((j) => users.filter((u) => details[u.id][j.toDateString()]?.etat === "ticket").length);
 
@@ -299,9 +309,9 @@ async function VueSemaines({ users, annee, mois, anneeAnnuelle, peutExporter, fi
         <Tuile valeur={euros(totalMois * 6)} label="part employeur (6 € / ticket)" couleur={COULEUR_TELETRAVAIL} />
         <div className="relative overflow-hidden rounded-2xl border border-black/5 bg-white px-4 py-3 shadow-card dark:border-white/10 dark:bg-brand-night">
           <span aria-hidden className="absolute inset-x-0 top-0 h-1" style={{ backgroundColor: livraison ? "#16A34A" : "#EAB308" }} />
-          <p className={`text-base font-bold ${livraison ? "text-[#15803D] dark:text-brand-green" : "text-brand-dark"}`}>{livraison ? "✓ Livrés" : "À livrer"}</p>
+          <p className={`text-base font-bold ${livraison ? "text-[#15803D] dark:text-brand-green" : "text-brand-dark"}`}>{livraison ? "✓ Commandés" : "À commander"}</p>
           <p className="truncate text-xs font-medium text-brand-dark/55">
-            {livraison ? `le ${new Date(livraison.livreLe).toLocaleDateString("fr-FR")}` : "pas encore marqués comme livrés"}
+            {livraison ? `le ${new Date(livraison.livreLe).toLocaleDateString("fr-FR")} · régularisations suivantes → mois suivant` : "pas encore marqués comme commandés"}
           </p>
         </div>
       </div>
@@ -382,6 +392,23 @@ async function VueSemaines({ users, annee, mois, anneeAnnuelle, peutExporter, fi
         </table>
       </Card>
 
+      {reportesListe.length > 0 && (
+        <Card className="mt-4 p-4">
+          <p className="text-sm font-bold text-brand-dark">Régularisations reportées sur {MOIS_LONGS[mois].toLowerCase()} {annee}</p>
+          <p className="mt-0.5 text-xs text-brand-dark/55">Saisies après la commande de leur mois : le ticket est retiré sur ce mois-ci (déjà déduites du total).</p>
+          <ul className="mt-3 divide-y divide-black/5 text-sm dark:divide-white/10">
+            {reportesListe.map((r) => (
+              <li key={`${r.u.id}-${r.dateISO}`} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2">
+                <span className="font-semibold text-brand-dark">{r.u.prenom} {r.u.nom}</span>
+                <span className="text-brand-dark/60">repas du {r.dateLabel}</span>
+                {r.commentaire && <span className="text-xs text-brand-dark/50">« {r.commentaire} »</span>}
+                <span className="ml-auto rounded-full bg-alert-soft/20 px-2 py-0.5 text-[11px] font-bold text-brand-dark">−1 ticket</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       <LegendeTR />
     </>
   );
@@ -392,6 +419,7 @@ function LegendeTR() {
     { code: "✓", label: "Ticket gagné", className: "bg-brand-green/20 text-[#15803D] dark:text-brand-green" },
     { code: "CP", label: "Congé ou absence (couleur du type)", style: { backgroundColor: "#16A34A" }, className: "text-white" },
     { code: "Rég.", label: "Régularisation (repas payé)", className: "bg-alert-soft text-white" },
+    { code: "✓•", label: "Régularisé après la commande (retiré le mois suivant)", className: "bg-brand-green/20 text-[#15803D] dark:text-brand-green" },
     { code: "JF", label: "Férié", className: "bg-black/5 text-brand-dark/45" },
     { code: "FT", label: "Férié travaillé", className: "bg-[#EAB308] text-[#422006]" },
   ];

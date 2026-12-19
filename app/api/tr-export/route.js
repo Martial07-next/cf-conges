@@ -94,7 +94,7 @@ function libelleCellule(info) {
 }
 
 // GET ?mois=YYYY-MM : export Excel des tickets restaurant d'un mois deja
-// marque comme livre, a transmettre a la comptable. Reserve au gestionnaire
+// marque comme commandé, a transmettre a la comptable. Reserve au gestionnaire
 // TR, a l'employeur et a l'administrateur.
 export async function GET(req) {
   const session = await getServerSession(authOptions);
@@ -117,7 +117,7 @@ export async function GET(req) {
 
   const livraison = await prisma.ticketRestauLivraison.findUnique({ where: { annee_mois: { annee, mois } } });
   if (!livraison) {
-    return NextResponse.json({ error: "Ce mois n'a pas encore été marqué comme livré." }, { status: 400 });
+    return NextResponse.json({ error: "Ce mois n'a pas encore été marqué comme commandé." }, { status: 400 });
   }
 
   const usersBruts = await prisma.user.findMany({
@@ -126,7 +126,7 @@ export async function GET(req) {
     orderBy: [{ ordre: "asc" }, { nom: "asc" }],
   });
   const users = usersBruts.filter((u) => visibleSurLeMois(u, annee, mois));
-  const { jours, details } = await calculerDetailTicketsRestauMois(users, annee, mois);
+  const { jours, details, totaux } = await calculerDetailTicketsRestauMois(users, annee, mois);
 
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "CF Réseaux Congés";
@@ -171,7 +171,7 @@ export async function GET(req) {
 
   const sousTitre = sheet.getRow(2);
   sousTitre.getCell(1).value =
-    `Livré le ${new Date(livraison.livreLe).toLocaleDateString("fr-FR")}   ·   ${VALEUR_TICKET} € par ticket : ` +
+    `Commandé le ${new Date(livraison.livreLe).toLocaleDateString("fr-FR")}   ·   ${VALEUR_TICKET} € par ticket : ` +
     `${PART_SALARIE} € retenus sur la fiche de paie du salarié, ${PART_EMPLOYEUR} € à la charge de l'employeur`;
   sheet.mergeCells(2, 1, 2, derniereCol);
   sousTitre.height = 20;
@@ -206,7 +206,9 @@ export async function GET(req) {
   // ---- Lignes collaborateurs
   let totalTickets = 0;
   users.forEach((u, index) => {
-    const total = jours.filter((j) => details[u.id][j.toDateString()]?.etat === "ticket").length;
+    // Total du mois : jours avec ticket, moins les régularisations reportées
+    // ici depuis un mois déjà commandé.
+    const total = totaux[u.id];
     totalTickets += total;
     const ligne = sheet.addRow([
       `${u.prenom} ${u.nom}`,

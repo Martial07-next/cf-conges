@@ -7,9 +7,11 @@ import { notify } from "@/lib/notify";
 
 const MOIS_LONGS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
-// POST { annee, mois } : marque le mois comme livre (gestionnaire TR / admin)
-// et previent chaque collaborateur concerne par une notification, affichee
-// une seule fois en pop-up a leur prochaine connexion.
+// POST { annee, mois } : marque le mois comme COMMANDÉ (gestionnaire TR /
+// admin) et prévient chaque collaborateur concerné par une notification,
+// affichée une seule fois en pop-up à leur prochaine connexion. Toute
+// régularisation saisie ensuite sur ce mois bascule sur le mois suivant
+// (lib/ticketsRestau.js, moisImputation). « livreLe » = date de la commande.
 export async function POST(req) {
   const session = await getServerSession(authOptions);
   if (!canAccess(session?.user, "tr")) {
@@ -23,7 +25,7 @@ export async function POST(req) {
 
   const existant = await prisma.ticketRestauLivraison.findUnique({ where: { annee_mois: { annee, mois } } });
   if (existant) {
-    return NextResponse.json({ error: "Ce mois a déjà été marqué comme livré." }, { status: 400 });
+    return NextResponse.json({ error: "Ce mois a déjà été marqué comme commandé." }, { status: 400 });
   }
 
   const livraison = await prisma.ticketRestauLivraison.create({
@@ -37,7 +39,7 @@ export async function POST(req) {
   });
   await Promise.all(
     destinataires.map((d) =>
-      notify(d.id, "Tickets restaurant livrés", `Vos tickets restaurant de ${MOIS_LONGS[mois]} ${annee} ont été livrés.`)
+      notify(d.id, "Tickets restaurant commandés", `Vos tickets restaurant de ${MOIS_LONGS[mois]} ${annee} ont été commandés. Une régularisation sur ce mois faite à partir de maintenant sera retirée le mois suivant.`)
     )
   );
 
