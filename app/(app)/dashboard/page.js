@@ -493,7 +493,7 @@ export default async function DashboardPage() {
               >
                 {livraisonMois?.livreLe && (
                   <span className="rounded-full bg-brand-green/15 px-2 py-0.5 text-[11px] font-semibold text-brand-greendark">
-                    ✓ Livrés le {new Date(livraisonMois.livreLe).toLocaleDateString("fr-FR")}
+                    ✓ Commandés le {new Date(livraisonMois.livreLe).toLocaleDateString("fr-FR")}
                   </span>
                 )}
               </SoldeCard>

@@ -9,7 +9,7 @@ export default function TRLivraisonPopup() {
     fetch("/api/notifications")
       .then((res) => res.json())
       .then((data) => {
-        const trouvee = (data || []).find((n) => n.type === "Tickets restaurant livrés" && !n.lu);
+        const trouvee = (data || []).find((n) => (n.type === "Tickets restaurant commandés" || n.type === "Tickets restaurant livrés") && !n.lu);
         if (trouvee) setNotif(trouvee);
       });
   }, []);
@@ -25,7 +25,7 @@ export default function TRLivraisonPopup() {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
       <div className="bg-white rounded-2xl shadow-card border border-black/5 p-6 max-w-sm w-full">
-        <h2 className="font-bold text-brand-dark text-lg mb-2">🍽️ Tickets restaurant livrés</h2>
+        <h2 className="font-bold text-brand-dark text-lg mb-2">🍽️ {notif.type}</h2>
         <p className="text-sm text-brand-dark/70 mb-5">{notif.message}</p>
         <button
           onClick={fermer}

@@ -20,7 +20,7 @@ function estModeInstalle() {
 const DESCRIPTIONS = {
   ADMIN: "Vous recevrez une alerte à chaque nouvelle demande, chaque nouveau signalement de bug, et un petit message chaque matin.",
   EMPLOYEUR: "Vous recevrez une alerte dès qu'un collaborateur soumet une demande à valider, et un petit message chaque matin.",
-  COMPTABLE: "Vous recevrez une alerte quand les tickets restaurant sont livrés, et un petit message chaque matin.",
+  COMPTABLE: "Vous recevrez une alerte quand les tickets restaurant sont commandés, et un petit message chaque matin.",
   COLLABORATEUR: "Vous recevrez une alerte dès que votre demande est validée ou refusée, et un petit message chaque matin.",
 };
 
