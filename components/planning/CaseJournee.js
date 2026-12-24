@@ -18,7 +18,9 @@ function texteCase(etat, entiere, variante) {
 export function CaseJournee({ refJournee, matin, aprem, variante = "semaine" }) {
   const entiere = memeEtat(matin, aprem);
   const hauteur = variante === "mois" ? "h-5" : "h-7";
-  const texte = variante === "mois" ? "text-[9px]" : "text-[10px]";
+  // Vue Mois : cases étroites (31 colonnes qui se partagent la largeur), le
+  // texte rétrécit avec l'écran et n'a pas de marge intérieure.
+  const texte = variante === "mois" ? "text-[7px] px-0 tracking-tighter [&>span]:text-clip xl:text-[8px] xl:tracking-normal 2xl:text-[9px]" : "text-[10px]";
   const moities = entiere ? [{ cle: "J", etat: matin }] : [{ cle: "M", etat: matin }, { cle: "A", etat: aprem }];
   const titre = entiere ? matin.label : `Matin : ${matin.label} · Après-midi : ${aprem.label}`;
 

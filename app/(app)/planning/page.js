@@ -426,11 +426,13 @@ export default async function PlanningPage({ searchParams }) {
   const contenu = vue === "jour" ? (
         vueJour()
       ) : (
-        <Card className="overflow-x-auto">
-          <table className="min-w-full border-collapse text-xs">
+        // Le tableau prend toute la largeur disponible et ses colonnes se
+        // partagent l'espace : plus de barre de défilement horizontale.
+        <Card className="overflow-hidden">
+          <table className="w-full table-fixed border-collapse text-xs">
             <thead>
               <tr>
-                <th className="sticky left-0 z-10 min-w-[170px] border-b border-black/5 bg-white px-4 py-3 text-left font-semibold text-brand-dark/70">
+                <th className={`border-b border-black/5 bg-white py-3 text-left font-semibold text-brand-dark/70 ${vue === "mois" ? "w-[118px] px-2 lg:w-[140px] xl:w-[170px] xl:px-4" : "w-[130px] px-3 md:w-[190px] md:px-4"}`}>
                   Collaborateur
                 </th>
                 {days.map((d) => {
@@ -440,13 +442,13 @@ export default async function PlanningPage({ searchParams }) {
                   return (
                     <th
                       key={d.toISOString()}
-                      className={`border-b border-black/5 text-center font-medium ${vue === "mois" ? "min-w-[30px] px-1 py-3" : "min-w-[110px] px-2 py-3"} ${
+                      className={`border-b border-black/5 text-center font-medium ${vue === "mois" ? "px-0 py-3" : "px-1 py-3 md:px-2"} ${
                         weekend ? "bg-black/[0.02] text-brand-dark/30" : "text-brand-dark/60"
                       } ${isToday ? "bg-brand-green/10" : ""} ${masquerSurMobile ? "hidden md:table-cell" : ""}`}
                     >
                       {vue === "semaine" && <div>{JOURS_SEMAINE[d.getDay() === 0 ? 6 : d.getDay() - 1].slice(0, 3)}</div>}
                       <div className={vue === "semaine" ? "text-sm font-bold text-brand-dark" : ""}>
-                        {isToday ? <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full bg-brand-green px-1 font-bold text-[#0E1712]">{d.getDate()}</span> : d.getDate()}
+                        {isToday ? <span className={`inline-flex items-center justify-center rounded-full bg-brand-green font-bold text-[#0E1712] ${vue === "mois" ? "h-5 min-w-[20px] px-0.5" : "h-6 min-w-[24px] px-1"}`}>{d.getDate()}</span> : d.getDate()}
                       </div>
                     </th>
                   );
@@ -456,10 +458,10 @@ export default async function PlanningPage({ searchParams }) {
             <tbody>
               {users.map((u) => (
                 <tr key={u.id} className="border-b border-black/5 transition-colors last:border-0 hover:bg-black/[0.015] dark:hover:bg-white/[0.03]">
-                  <td className={`sticky left-0 z-10 whitespace-nowrap bg-white px-4 font-medium text-brand-dark ${vue === "mois" ? "py-2" : "py-2.5"}`} style={traitPole(u)} title={u.pole || undefined}>
-                    <span className="flex items-center gap-2">
-                      {pastille(u)}
-                      <span>
+                  <td className={`overflow-hidden whitespace-nowrap bg-white font-medium text-brand-dark ${vue === "mois" ? "px-2 py-2 xl:px-4" : "px-3 py-2.5 md:px-4"}`} style={traitPole(u)} title={`${u.prenom} ${u.nom}${u.pole ? ` · ${u.pole}` : ""}`}>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className={vue === "mois" ? "hidden shrink-0 lg:inline-flex" : "shrink-0"}>{pastille(u)}</span>
+                      <span className="min-w-0 truncate">
                         {u.prenom} {u.nom}
                         {gateau(u)}
                       </span>
@@ -470,7 +472,7 @@ export default async function PlanningPage({ searchParams }) {
                     return (
                       <td
                         key={d.toISOString()}
-                        className={`${vue === "mois" ? "px-0.5 py-2" : "px-1.5 py-2.5"} text-center ${estWeekend(d) ? "bg-black/[0.02]" : ""} ${toISODate(d) === todayISO ? "bg-brand-green/[0.07]" : ""} ${masquerSurMobile ? "hidden md:table-cell" : ""}`}
+                        className={`${vue === "mois" ? "px-px py-2 xl:px-0.5" : "px-0.5 py-2.5 md:px-1.5"} text-center ${estWeekend(d) ? "bg-black/[0.02]" : ""} ${toISODate(d) === todayISO ? "bg-brand-green/[0.07]" : ""} ${masquerSurMobile ? "hidden md:table-cell" : ""}`}
                       >
                         {caseDe(u, d)}
                       </td>
