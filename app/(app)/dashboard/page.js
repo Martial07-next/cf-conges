@@ -325,7 +325,7 @@ export default async function DashboardPage() {
 
   const teletravailleurs = [...teletravailleursParId.values()];
   const equipeEnDirect = equipeTeletravail.map((membre) => {
-    const demande = today.find((r) => r.userId === membre.id) || null;
+    const demande = today.find((r) => r.userId === membre.id && r.leaveType?.code === "ARM") || today.find((r) => r.userId === membre.id) || null;
     const override = membre.teletravailOverrides?.[0];
     const ttFixe =
       !demande &&
