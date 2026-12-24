@@ -55,7 +55,7 @@ export default function ManualEntryList({ entries, restrictPastDeletion = false,
   return (
     <Card>
       {entries.length === 0 ? (
-        <EmptyState title="Aucun congé ajouté manuellement" subtitle="Les entrées que vous ajoutez ci-dessus apparaîtront ici." />
+        <EmptyState title="Aucune saisie manuelle" subtitle="Les entrées que vous ajoutez ci-dessus apparaîtront ici." />
       ) : (
         <ul className="divide-y divide-black/5">
           {entries.map((r) => {

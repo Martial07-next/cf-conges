@@ -57,7 +57,7 @@ export default async function SuiviConges({ searchParams, poleImpose = null, che
     where: {
       dateDebut: { lte: fin },
       dateFin: { gte: debut },
-      leaveType: { code: { notIn: ["ec", "TT"] } },
+      leaveType: { code: { notIn: ["ec", "TT", "B"] } },
       ...(statut ? { statut } : {}),
       user: {
         ...(pole ? { pole } : {}),

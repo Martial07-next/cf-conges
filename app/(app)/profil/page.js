@@ -53,7 +53,7 @@ export default async function ProfilPage() {
     estEmployeur
       ? null
       : prisma.leaveRequest.findFirst({
-          where: { userId: user.id, statut: "VALIDE", dateFin: { gte: aujourdHui }, leaveType: { code: { notIn: ["TT", "ec"] } } },
+          where: { userId: user.id, statut: "VALIDE", dateFin: { gte: aujourdHui }, leaveType: { code: { notIn: ["TT", "ec", "B"] } } },
           include: { leaveType: true },
           orderBy: { dateDebut: "asc" },
         }),

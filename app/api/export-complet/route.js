@@ -1,3 +1,4 @@
+import { prioritairesDabord } from "@/lib/presenceBureau";
 import ExcelJS from "exceljs";
 import { presentesSurPeriode } from "@/lib/campagneConges";
 import { NextResponse } from "next/server";
@@ -78,7 +79,8 @@ export async function GET(req) {
     return !!u.dateSortie && jour > new Date(u.dateSortie);
   }
   function findRequest(userId, jour) {
-    return leaveRequestsAnnee.find((r) => r.userId === userId && jour >= r.dateDebut && jour <= r.dateFin);
+    // Arrêt maladie / « Au bureau » d'abord : ils priment sur un congé payé.
+    return leaveRequestsAnnee.filter((r) => r.userId === userId && jour >= r.dateDebut && jour <= r.dateFin).sort(prioritairesDabord)[0];
   }
   function findTeletravail(u, jour) {
     const key = toISODate(jour);
@@ -100,6 +102,7 @@ export async function GET(req) {
     const ferie = estJourFerie(jour);
     if (ferie && !feriesTravaillesSet.has(`${u.id}_${toISODate(jour)}`)) return "Férié";
     const req = findRequest(u.id, jour);
+    if (req?.leaveType.code === "B" && !req.demiJournee) return "JT";
     if (req) return req.leaveType.code + (req.demiJournee ? (req.demiJourneePeriode === "APREM" ? " (AM)" : " (M)") : "");
     if (ferie) return "FT";
     if (findTeletravail(u, jour)) return "TT";
