@@ -18,6 +18,7 @@ import VerificationSoldeActions from "@/components/VerificationSoldeActions";
 import JoursFeriesAValider from "@/components/JoursFeriesAValider";
 import SuiviConges from "@/components/SuiviConges";
 import OngletsValidation from "@/components/OngletsValidation";
+import SuiviMajSoldes from "@/components/SuiviMajSoldes";
 
 export const dynamic = "force-dynamic";
 
@@ -199,6 +200,8 @@ export default async function EmployeurPage({ searchParams }) {
         )}
       </Card>
           
+          <SuiviMajSoldes />
+
           <Card className="mb-8 scroll-mt-20" id="verifications">
       <div className="px-6 py-5 border-b border-black/5">
       <h2 className="font-bold text-brand-dark">Vérifications de solde demandées</h2>

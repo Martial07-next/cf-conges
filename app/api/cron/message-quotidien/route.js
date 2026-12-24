@@ -4,6 +4,35 @@ import { sendPushToUser } from "@/lib/webpush";
 import { messageDuJour } from "@/lib/messagesQuotidiens";
 import { logAudit } from "@/lib/audit";
 import { ferieEtTravailleurs } from "@/lib/ferieDuJour";
+import { notify } from "@/lib/notify";
+import { MAJ_SOLDES, SELECT_MAJ_SOLDES, concerneMajSoldes } from "@/lib/majSoldesPaie";
+
+// 4 janvier 2027 (ou le premier passage suivant, jusqu'au 15) : une seule
+// fois, notification à tout le monde sauf la Direction pour mettre à jour les
+// soldes CP d'après la fiche de paie de décembre.
+async function notifierMajSoldes(jourParis) {
+  if (jourParis < MAJ_SOLDES.ouverture || jourParis > MAJ_SOLDES.finNotification) return 0;
+  const deja = await prisma.auditLog.findFirst({ where: { action: MAJ_SOLDES.actionNotif }, select: { id: true } });
+  if (deja) return 0;
+  // Marqué avant l'envoi : un second passage du cron ne renvoie pas tout.
+  await logAudit(null, MAJ_SOLDES.actionNotif, `fiche de paie ${MAJ_SOLDES.libelleDate}`);
+  const [users, dejaFaits] = await Promise.all([
+    prisma.user.findMany({ where: { statutCompte: "ACTIF" }, select: SELECT_MAJ_SOLDES }),
+    prisma.verificationSolde.findMany({ where: { statut: MAJ_SOLDES.statut }, select: { userId: true } }),
+  ]);
+  const faits = new Set(dejaFaits.map((v) => v.userId));
+  let envois = 0;
+  for (const u of users) {
+    if (!concerneMajSoldes(u) || faits.has(u.id)) continue;
+    await notify(
+      u.id,
+      "Mise à jour des soldes CP",
+      `Bonjour ${u.prenom}, un décalage a été constaté sur les soldes de congés. Ouvrez la plateforme et reportez les soldes CP N-1 et N de votre fiche de paie de ${MAJ_SOLDES.libelleFiche}.`
+    );
+    envois++;
+  }
+  return envois;
+}
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +74,12 @@ export async function GET(req) {
   if (!modeTest) {
     if (weekEnd || heure < 8 || heure >= 11) {
       return NextResponse.json({ ok: true, skipped: true, raison: "Hors fenêtre du message quotidien en semaine." });
+    }
+
+    try {
+      await notifierMajSoldes(jourParis);
+    } catch (e) {
+      console.error("Notification mise à jour des soldes :", e);
     }
 
     const dernierEnvoi = await prisma.auditLog.findFirst({

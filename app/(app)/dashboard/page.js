@@ -30,6 +30,10 @@ import { indexerEvenements, creneauxDuJour, PERIODES, STATUTS_AGENDA } from "@/l
 // Statuts de l'agenda Direction qui comptent comme "absent" du bureau.
 const STATUTS_ABSENCE_AGENDA = ["ABSENT", "DEPLACEMENT"];
 import DashboardLayoutManager from "@/components/DashboardLayoutManager";
+import MajSoldesPaiePopup from "@/components/MajSoldesPaiePopup";
+import NouveautesPopup from "@/components/NouveautesPopup";
+import { MAJ_SOLDES, aDroitsN1MajSoldes, concerneMajSoldes, majSoldesOuverte } from "@/lib/majSoldesPaie";
+import { ACTION_NOUVEAUTES_VUES, VERSION_NOUVEAUTES, elementsNouveautes } from "@/lib/nouveautes";
 
 function jourFrance(date = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -159,6 +163,10 @@ export default async function DashboardPage() {
         ticketsRestau: true,
         doitChangerMotDePasse: true,
         dateNaissance: true,
+        role: true,
+        pole: true,
+        statutCompte: true,
+        dateSortie: true,
       },
     }),
     calculerTicketsMoisUtilisateur(userId, now.getFullYear(), now.getMonth()),
@@ -381,6 +389,20 @@ export default async function DashboardPage() {
       ? await prisma.ticketRestauRegularisation.findUnique({ where: { userId_date: { userId, date: jourServeur } }, select: { createdById: true } })
       : null;
 
+  // À partir du 4 janvier 2027 : mise à jour des soldes CP d'après la fiche
+  // de paie (hors Direction), puis pop-up « Nouvelle mise à jour ».
+  const majOuverte = majSoldesOuverte();
+  const profilMaj = { ...session.user, ...user };
+  const majSoldesAFaire =
+    majOuverte &&
+    concerneMajSoldes(profilMaj) &&
+    !(await prisma.verificationSolde.findFirst({ where: { userId, statut: MAJ_SOLDES.statut }, select: { id: true } }));
+  const nouveautes =
+    majOuverte && !majSoldesAFaire && !user.doitChangerMotDePasse &&
+    !(await prisma.auditLog.findFirst({ where: { userId, action: ACTION_NOUVEAUTES_VUES, cible: VERSION_NOUVEAUTES }, select: { id: true } }))
+      ? elementsNouveautes(profilMaj)
+      : [];
+
   // Chiffres clés du bandeau d'accueil.
   const idsAbsents = new Set(absentsAujourdhui.map((a) => a.user.id));
   const idsTeletravail = new Set(teletravailleurs.map((t) => t.user.id));
@@ -415,6 +437,8 @@ export default async function DashboardPage() {
       <JourFeriePopup />
       {canAccess(session.user, "feries") && !user.doitChangerMotDePasse && <JourFerieDirectionPopup />}
       <TRLivraisonPopup />
+      {majSoldesAFaire && !user.doitChangerMotDePasse && <MajSoldesPaiePopup prenom={user.prenom} aDroitsN1={aDroitsN1MajSoldes(user)} />}
+      {nouveautes.length > 0 && <NouveautesPopup version={VERSION_NOUVEAUTES} elements={nouveautes} />}
 
       <DashboardHero
         prenom={user.prenom}
