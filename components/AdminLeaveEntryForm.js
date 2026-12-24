@@ -117,8 +117,9 @@ export default function AdminLeaveEntryForm({ users, leaveTypes }) {
   return (
     <Card className="p-6">
       <h2 className="font-bold text-brand-dark mb-4">
-        Ajouter un congé déjà pris
+        Saisie manuelle
       </h2>
+      <p className="-mt-3 mb-4 text-xs text-brand-dark/50">Congé, absence ou présence au bureau, même pour une date passée.</p>
 
       <form onSubmit={handleSubmit} className="space-y-3.5">
         <div className="grid sm:grid-cols-2 gap-3">
@@ -144,7 +145,7 @@ export default function AdminLeaveEntryForm({ users, leaveTypes }) {
 
           <div>
             <label className="block text-[11px] font-semibold text-brand-dark/60 mb-1">
-              Type de congé
+              Type
             </label>
 
             <select
@@ -283,6 +284,10 @@ export default function AdminLeaveEntryForm({ users, leaveTypes }) {
           <p className={`rounded-lg px-3 py-2 text-xs ${estCongePaye ? "bg-black/[0.03] text-brand-dark/60" : "bg-brand-green/10 text-brand-dark/70"}`}>
             {estCongePaye
               ? "Ce congé payé sera décompté du solde de CP du collaborateur."
+              : typeChoisi.code === "B"
+              ? "La personne est comptée au bureau ces jours-là. Si un congé payé était posé, il est remplacé et les jours de CP sont rendus."
+              : typeChoisi.code === "ARM"
+              ? "L’arrêt maladie est enregistré. Si un congé payé était posé, il est remplacé et les jours de CP sont rendus."
               : `« ${typeChoisi.libelle} » ne retire aucun jour de congé payé : l’absence est seulement enregistrée (planning, tickets restaurant…).`}
           </p>
         )}
@@ -308,7 +313,7 @@ export default function AdminLeaveEntryForm({ users, leaveTypes }) {
         )}
 
         <Button type="submit" disabled={loading}>
-          {loading ? "Ajout…" : "Ajouter ce congé"}
+          {loading ? "Ajout…" : "Ajouter"}
         </Button>
       </form>
     </Card>

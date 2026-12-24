@@ -69,7 +69,13 @@ export async function POST(req) {
       where: { userId: user.id, statut: "VALIDE", dateDebut: { lte: jour }, dateFin: { gte: jour }, leaveType: { retireTicketRestau: true } },
       select: { leaveType: { select: { libelle: true } } },
     });
-    if (conge) return NextResponse.json({ error: `Vous étiez en ${conge.leaveType.libelle.toLowerCase()} ce jour-là : pas de ticket à retirer.` }, { status: 400 });
+    const auBureau = conge
+      ? await prisma.leaveRequest.findFirst({
+          where: { userId: user.id, statut: "VALIDE", demiJournee: false, dateDebut: { lte: jour }, dateFin: { gte: jour }, leaveType: { code: "B" } },
+          select: { id: true },
+        })
+      : null;
+    if (conge && !auBureau) return NextResponse.json({ error: `Vous étiez en ${conge.leaveType.libelle.toLowerCase()} ce jour-là : pas de ticket à retirer.` }, { status: 400 });
   }
 
   const existant = await prisma.ticketRestauRegularisation.findUnique({

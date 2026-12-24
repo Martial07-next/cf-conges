@@ -30,6 +30,7 @@ import { indexerEvenements, creneauxDuJour, PERIODES, STATUTS_AGENDA } from "@/l
 // Statuts de l'agenda Direction qui comptent comme "absent" du bureau.
 const STATUTS_ABSENCE_AGENDA = ["ABSENT", "DEPLACEMENT"];
 import DashboardLayoutManager from "@/components/DashboardLayoutManager";
+import { prioritairesDabord } from "@/lib/presenceBureau";
 import MajSoldesPaiePopup from "@/components/MajSoldesPaiePopup";
 import NouveautesPopup from "@/components/NouveautesPopup";
 import { MAJ_SOLDES, aDroitsN1MajSoldes, concerneMajSoldes, majSoldesOuverte } from "@/lib/majSoldesPaie";
@@ -256,7 +257,8 @@ export default async function DashboardPage() {
   );
 
   // Toute autre demande validée est une absence et prime sur un jour fixe TT.
-  const absencesReelles = today.filter((r) => r.leaveType.code !== "TT");
+  // « Au bureau » (saisie manuelle) : présent, et le congé recouvert ne compte plus.
+  const absencesReelles = today.filter((r) => r.leaveType.code !== "TT" && r.leaveType.code !== "B" && !today.some((x) => x.userId === r.userId && x.leaveType.code === "B" && !x.demiJournee));
   const userIdsAbsents = new Set(absencesReelles.map((r) => r.userId));
 
   // Une seule ligne par personne dans "Absents aujourd'hui", même si
@@ -325,7 +327,7 @@ export default async function DashboardPage() {
 
   const teletravailleurs = [...teletravailleursParId.values()];
   const equipeEnDirect = equipeTeletravail.map((membre) => {
-    const demande = today.find((r) => r.userId === membre.id && r.leaveType?.code === "ARM") || today.find((r) => r.userId === membre.id) || null;
+    const demande = [...today].sort(prioritairesDabord).find((r) => r.userId === membre.id) || null;
     const override = membre.teletravailOverrides?.[0];
     const ttFixe =
       !demande &&

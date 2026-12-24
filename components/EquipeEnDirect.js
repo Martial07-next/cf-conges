@@ -45,7 +45,8 @@ function etatPourPeriode(personne, periode, heure) {
   const req = personne.request;
   const demande = req && (!req.demiJournee || req.demiJourneePeriode === periode);
   // Congé / absence : prioritaire.
-  if (demande && req.leaveType.code !== "TT") return { label: req.leaveType.libelle, type: "absence" };
+  const auBureau = demande && req.leaveType.code === "B";
+  if (demande && req.leaveType.code !== "TT" && !auBureau) return { label: req.leaveType.libelle, type: "absence" };
   // Formateur qui anime une formation à cette heure-ci (planning CF Formations).
   const enCours = (personne.formations || []).find((f) => f.debut <= heure && heure < f.fin);
   if (enCours) {
@@ -58,6 +59,7 @@ function etatPourPeriode(personne, periode, heure) {
       salle: enCours.salle || null,
     };
   }
+  if (auBureau) return { label: "Au bureau", type: "present" };
   if (demande || personne.teletravail) return { label: "Télétravail", type: "tt" };
   return { label: "Au bureau", type: "present" };
 }

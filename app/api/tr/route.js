@@ -36,9 +36,11 @@ export async function GET(req) {
 
   const leaves = await prisma.leaveRequest.findMany({
     where: { statut: "VALIDE", dateDebut: { lte: jour }, dateFin: { gte: jour } },
-    select: { userId: true, leaveType: { select: { retireTicketRestau: true } } },
+    select: { userId: true, demiJournee: true, leaveType: { select: { retireTicketRestau: true, code: true } } },
   });
-  const enCongeIds = new Set(leaves.filter((l) => l.leaveType.retireTicketRestau).map((l) => l.userId));
+  // « Au bureau » (saisie manuelle) : présent, même par-dessus un congé.
+  const auBureauIds = new Set(leaves.filter((l) => l.leaveType.code === "B" && !l.demiJournee).map((l) => l.userId));
+  const enCongeIds = new Set(leaves.filter((l) => l.leaveType.retireTicketRestau && !auBureauIds.has(l.userId)).map((l) => l.userId));
 
   const dejaRegularises = await prisma.ticketRestauRegularisation.findMany({
     where: { date: jour },

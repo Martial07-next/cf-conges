@@ -108,9 +108,11 @@ export async function GET(req) {
   const lendemain = new Date(debutJour.getTime() + 86400000);
   const absentsJournee = await prisma.leaveRequest.findMany({
     where: { statut: "VALIDE", demiJournee: false, dateDebut: { lt: lendemain }, dateFin: { gte: debutJour }, leaveType: { code: { not: "TT" } } },
-    select: { userId: true },
+    select: { userId: true, leaveType: { select: { code: true } } },
   });
-  const enConge = new Set(absentsJournee.map((a) => a.userId));
+  // « Au bureau » (saisie manuelle) : présent, même par-dessus un congé.
+  const auBureau = new Set(absentsJournee.filter((a) => a.leaveType.code === "B").map((a) => a.userId));
+  const enConge = new Set(absentsJournee.filter((a) => !auBureau.has(a.userId)).map((a) => a.userId));
 
   const message = messageDuJour();
 
