@@ -262,14 +262,22 @@ export default async function PlanningPage({ searchParams }) {
   const demandesParUser = new Map();
   // Samedis décomptés des CP (jours ouvrables) : "userId_date" -> type de congé.
   const samedisCP = new Map();
+  // Arrêts maladie par personne : ils priment sur les congés payés.
+  const arretsParUser = new Map();
+  for (const r of requests) {
+    if (r.leaveType.code !== "ARM") continue;
+    arretsParUser.set(r.userId, [...(arretsParUser.get(r.userId) || []), r]);
+  }
   for (const r of requests) {
     const liste = demandesParUser.get(r.userId) || [];
     liste.push({ ...r, debutISO: toISODate(r.dateDebut), finISO: toISODate(r.dateFin) });
     demandesParUser.set(r.userId, liste);
     if (r.leaveType.code === "CP") {
-      for (const s of decompteCP(r.dateDebut, r.dateFin, r.demiJournee).samedis) samedisCP.set(`${r.userId}_${toISODate(s)}`, r.leaveType);
+      for (const s of decompteCP(r.dateDebut, r.dateFin, r.demiJournee, null, arretsParUser.get(r.userId)).samedis) samedisCP.set(`${r.userId}_${toISODate(s)}`, r.leaveType);
     }
   }
+  // Arrêt maladie d'abord : un CP recouvert par un arrêt s'affiche « ARM ».
+  for (const liste of demandesParUser.values()) liste.sort((a, b) => (b.leaveType.code === "ARM") - (a.leaveType.code === "ARM"));
 
   function findTeletravail(user, day) {
     const key = toISODate(day);
